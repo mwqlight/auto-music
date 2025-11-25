@@ -1,0 +1,4 @@
+/usr/local/share/music-space/auto-music/auto-music-backend/src/main/java/com/automusic/controller/MusicController.java
+/usr/local/share/music-space/auto-music/auto-music-backend/src/main/java/com/automusic/service/MusicService.java
+/usr/local/share/music-space/auto-music/auto-music-backend/src/main/java/com/automusic/entity/Music.java
+/usr/local/share/music-space/auto-music/auto-music-backend/src/main/java/com/automusic/AutoMusicBackendApplication.java

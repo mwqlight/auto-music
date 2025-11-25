@@ -1,0 +1,4 @@
+com/automusic/service/MusicService.class
+com/automusic/controller/MusicController.class
+com/automusic/AutoMusicBackendApplication.class
+com/automusic/entity/Music.class
