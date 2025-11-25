@@ -28,6 +28,90 @@
           <el-tab-pane label="收藏音乐" name="favorite">
             <MusicList :musics="favoriteList" @play="playMusic" @toggle-favorite="toggleFavorite" @delete="deleteMusic" />
           </el-tab-pane>
+          <el-tab-pane label="网络音乐" name="network">
+            <div class="network-search-container">
+              <el-input
+                v-model="networkSearchKeyword"
+                placeholder="搜索网络音乐..."
+                style="width: 300px; margin-bottom: 20px"
+                @keyup.enter="searchNetworkMusic"
+              >
+                <template #append>
+                  <el-button @click="searchNetworkMusic" icon="Search" />
+                </template>
+              </el-input>
+              <MusicList :musics="networkMusicList" @play="playMusic" @toggle-favorite="toggleFavorite" @delete="deleteMusic" />
+            </div>
+          </el-tab-pane>
+          <el-tab-pane label="AI生成音乐" name="ai">
+            <div class="ai-generate-container">
+              <el-form :model="aiGenerateForm" label-width="100px" style="margin-bottom: 20px">
+                <el-form-item label="音乐描述">
+                  <el-input v-model="aiGenerateForm.prompt" placeholder="请输入音乐描述，例如：欢快的钢琴曲" />
+                </el-form-item>
+                <el-form-item label="音乐时长">
+                  <el-input-number v-model="aiGenerateForm.duration" :min="10" :max="300" :step="10" placeholder="时长（秒）" />
+                </el-form-item>
+                <el-form-item label="音乐风格">
+                  <el-select v-model="aiGenerateForm.style" placeholder="请选择音乐风格">
+                    <el-option label="流行" value="pop" />
+                    <el-option label="摇滚" value="rock" />
+                    <el-option label="古典" value="classical" />
+                    <el-option label="爵士" value="jazz" />
+                    <el-option label="电子" value="electronic" />
+                  </el-select>
+                </el-form-item>
+                <el-form-item>
+                  <el-button type="primary" @click="generateAIMusic" :loading="aiGenerating">生成音乐</el-button>
+                </el-form-item>
+              </el-form>
+              <MusicList :musics="aiMusicList" @play="playMusic" @toggle-favorite="toggleFavorite" @delete="deleteMusic" />
+            </div>
+          </el-tab-pane>
+          <el-tab-pane label="视频转音乐" name="video-to-music">
+            <div class="video-to-music-container">
+              <el-form :model="videoToMusicForm" label-width="100px" style="margin-bottom: 20px">
+                <el-form-item label="视频URL">
+                  <el-input v-model="videoToMusicForm.url" placeholder="请输入视频URL，例如：https://www.youtube.com/watch?v=dQw4w9WgXcQ" />
+                </el-form-item>
+                <el-form-item label="音乐格式">
+                  <el-select v-model="videoToMusicForm.format" placeholder="请选择音乐格式">
+                    <el-option label="MP3" value="mp3" />
+                    <el-option label="WAV" value="wav" />
+                    <el-option label="FLAC" value="flac" />
+                  </el-select>
+                </el-form-item>
+                <el-form-item>
+                  <el-button type="primary" @click="convertVideoToMusic" :loading="videoConverting">提取音乐</el-button>
+                </el-form-item>
+              </el-form>
+              <MusicList :musics="convertedMusicList" @play="playMusic" @toggle-favorite="toggleFavorite" @delete="deleteMusic" />
+            </div>
+          </el-tab-pane>
+          <el-tab-pane label="播放列表" name="playlist">
+            <div class="playlist-container">
+              <div class="playlist-header">
+                <el-input
+                  v-model="newPlaylistName"
+                  placeholder="新建播放列表名称"
+                  style="width: 250px; margin-right: 10px"
+                />
+                <el-button type="primary" @click="createPlaylist" :disabled="!newPlaylistName.trim()">新建播放列表</el-button>
+              </div>
+              <div class="playlist-list">
+                <el-card v-for="playlist in playlists" :key="playlist.id" class="playlist-card">
+                  <div class="playlist-info">
+                    <h3>{{ playlist.name }}</h3>
+                    <p>{{ playlist.musics.length }}首音乐</p>
+                  </div>
+                  <div class="playlist-actions">
+                    <el-button @click="playPlaylist(playlist)" icon="PlayArrow" size="small">播放</el-button>
+                    <el-button @click="deletePlaylist(playlist.id)" icon="Delete" size="small">删除</el-button>
+                  </div>
+                </el-card>
+              </div>
+            </div>
+          </el-tab-pane>
         </el-tabs>
       </div>
 
@@ -43,6 +127,13 @@
             </div>
           </div>
 
+          <div class="lyric-container">
+            <div class="lyric-content">
+              <p v-if="currentLyric" class="current-lyric">{{ currentLyric }}</p>
+              <p v-else class="no-lyric">暂无歌词</p>
+            </div>
+          </div>
+
           <div class="player-controls">
             <el-slider
               v-model="currentTime"
@@ -51,16 +142,18 @@
               style="width: 100%; margin-bottom: 10px"
             />
             <div class="control-buttons">
-              <el-button @click="playPrevious" icon="SkipPrevious" circle />
+              <el-button @click="playPrevious" icon="SkipPrevious" size="small">上一首</el-button>
               <el-button
                 :type="isPlaying ? 'primary' : 'default'"
                 @click="togglePlay"
                 :icon="isPlaying ? 'Pause' : 'PlayArrow'"
-                circle
                 size="large"
-              />
-              <el-button @click="playNext" icon="SkipNext" circle />
-              <el-button @click="showVolumeDialog = true" icon="VolumeUp" circle />
+              >
+                {{ isPlaying ? '暂停' : '播放' }}
+              </el-button>
+              <el-button @click="stopMusic" icon="Stop" size="small">停止</el-button>
+              <el-button @click="playNext" icon="SkipNext" size="small">下一首</el-button>
+              <el-button @click="showVolumeDialog = true" icon="VolumeUp" size="small">音量</el-button>
             </div>
           </div>
         </div>
@@ -117,12 +210,37 @@ const uploadRef = ref(null)
 
 const musicList = ref([])
 const favoriteList = ref([])
+const networkMusicList = ref([])
+const aiMusicList = ref([])
 const currentMusic = ref(null)
 const currentIndex = ref(-1)
 const isPlaying = ref(false)
 const currentTime = ref(0)
 const duration = ref(0)
 const volume = ref(80)
+
+const networkSearchKeyword = ref('')
+const aiGenerateForm = reactive({
+  prompt: '',
+  duration: 60,
+  style: 'pop'
+})
+const aiGenerating = ref(false)
+
+const videoToMusicForm = reactive({
+  url: '',
+  format: 'mp3'
+})
+const videoConverting = ref(false)
+const convertedMusicList = ref([])
+
+const currentLyric = ref('')
+
+const newPlaylistName = ref('')
+const playlists = ref([
+  { id: 1, name: '我的播放列表', musics: [] },
+  { id: 2, name: '喜欢的音乐', musics: [] }
+])
 
 const audio = new Audio()
 
@@ -148,6 +266,68 @@ const searchMusic = async () => {
     musicList.value = response.data
   } catch (error) {
     ElMessage.error('搜索失败')
+  }
+}
+
+// 搜索网络音乐
+const searchNetworkMusic = async () => {
+  if (!networkSearchKeyword.value.trim()) {
+    ElMessage.warning('请输入搜索关键词')
+    return
+  }
+  try {
+    const response = await axios.get(`/api/music/search/network?keyword=${encodeURIComponent(networkSearchKeyword.value)}`)
+    networkMusicList.value = response.data
+  } catch (error) {
+    ElMessage.error('网络音乐搜索失败')
+  }
+}
+
+// 生成AI音乐
+const generateAIMusic = async () => {
+  if (!aiGenerateForm.prompt.trim()) {
+    ElMessage.warning('请输入音乐描述')
+    return
+  }
+  
+  aiGenerating.value = true
+  try {
+    const response = await axios.post('/api/music/generate/ai', aiGenerateForm)
+    if (response.data.status === 'success') {
+      const aiMusic = response.data.music
+      aiMusicList.value.push(aiMusic)
+      ElMessage.success('AI音乐生成成功')
+    } else {
+      ElMessage.error('AI音乐生成失败')
+    }
+  } catch (error) {
+    ElMessage.error('AI音乐生成失败')
+  } finally {
+    aiGenerating.value = false
+  }
+}
+
+// 视频转音乐
+const convertVideoToMusic = async () => {
+  if (!videoToMusicForm.url.trim()) {
+    ElMessage.warning('请输入视频URL')
+    return
+  }
+  
+  videoConverting.value = true
+  try {
+    const response = await axios.post('/api/music/convert/video', videoToMusicForm)
+    if (response.data.status === 'success') {
+      const convertedMusic = response.data.music
+      convertedMusicList.value.push(convertedMusic)
+      ElMessage.success('音乐提取成功')
+    } else {
+      ElMessage.error('音乐提取失败')
+    }
+  } catch (error) {
+    ElMessage.error('音乐提取失败')
+  } finally {
+    videoConverting.value = false
   }
 }
 
@@ -191,6 +371,14 @@ const playNext = () => {
   } else {
     ElMessage.info('已经是最后一首了')
   }
+}
+
+// 停止音乐
+const stopMusic = () => {
+  audio.pause()
+  audio.currentTime = 0
+  isPlaying.value = false
+  currentTime.value = 0
 }
 
 // 调整进度
@@ -247,6 +435,8 @@ const submitUpload = () => {
 const setupAudioEvents = () => {
   audio.addEventListener('timeupdate', () => {
     currentTime.value = audio.currentTime
+    // 这里可以添加歌词同步逻辑
+    // 例如：根据当前播放时间查找对应的歌词
   })
 
   audio.addEventListener('loadedmetadata', () => {
@@ -262,6 +452,42 @@ const setupAudioEvents = () => {
     ElMessage.error('播放失败')
     isPlaying.value = false
   })
+}
+
+// 创建播放列表
+const createPlaylist = () => {
+  if (!newPlaylistName.value.trim()) return
+  
+  const newPlaylist = {
+    id: Date.now(),
+    name: newPlaylistName.value.trim(),
+    musics: []
+  }
+  
+  playlists.value.push(newPlaylist)
+  newPlaylistName.value = ''
+  ElMessage.success('播放列表创建成功')
+}
+
+// 播放播放列表
+const playPlaylist = (playlist) => {
+  if (playlist.musics.length === 0) {
+    ElMessage.warning('播放列表为空')
+    return
+  }
+  
+  // 这里可以添加播放列表的逻辑
+  // 例如：将播放列表设置为当前播放列表，并播放第一首音乐
+  ElMessage.info(`开始播放播放列表：${playlist.name}`)
+}
+
+// 删除播放列表
+const deletePlaylist = (id) => {
+  const index = playlists.value.findIndex(playlist => playlist.id === id)
+  if (index !== -1) {
+    playlists.value.splice(index, 1)
+    ElMessage.success('播放列表删除成功')
+  }
 }
 
 onMounted(() => {

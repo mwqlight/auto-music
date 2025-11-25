@@ -6,14 +6,15 @@
       :show-header="false"
       class="music-table"
     >
-      <el-table-column width="60">
-        <template #default="{ $index }">
+      <el-table-column width="80">
+        <template #default="{ row, $index }">
           <el-button
-            @click="$emit('play', scope.row, $index)"
-            :icon="scope.row.id === currentPlayingId ? 'Pause' : 'PlayArrow'"
-            circle
+            @click="$emit('play', row, $index)"
+            :icon="row.id === currentPlayingId ? 'Pause' : 'PlayArrow'"
             size="small"
-          />
+          >
+            {{ row.id === currentPlayingId ? '暂停' : '播放' }}
+          </el-button>
         </template>
       </el-table-column>
       <el-table-column>
@@ -30,20 +31,22 @@
             @click="$emit('toggle-favorite', row.id)"
             :icon="row.isFavorite ? 'StarFilled' : 'Star'"
             :type="row.isFavorite ? 'warning' : 'default'"
-            circle
             size="small"
-          />
+          >
+            {{ row.isFavorite ? '已收藏' : '收藏' }}
+          </el-button>
         </template>
       </el-table-column>
-      <el-table-column width="80">
+      <el-table-column width="100">
         <template #default="{ row }">
           <el-button
             @click="$emit('delete', row.id)"
             icon="Delete"
             type="danger"
-            circle
             size="small"
-          />
+          >
+            删除
+          </el-button>
         </template>
       </el-table-column>
     </el-table>
